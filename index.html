@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Room Switcher</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="//spoqa.github.io/spoqa-han-sans/css/SpoqaHanSansNeo.css" rel="stylesheet" type="text/css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-gradient-start: #e0f2fe; 
+            --bg-gradient-end: #ede9fe; 
+            --button-bg: #ffffff;
+            --button-border: #e5e7eb;
+            --icon-color: #a1a1aa; 
+            --status-battery: #a1a1aa;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background: linear-gradient(180deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 50%, #ffffff 50%, #ffffff 100%);
+            margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            height: 100vh; overflow: hidden; font-family: 'Spoqa Han Sans Neo', 'Inter', sans-serif; color: #111;
+        }
+
+        .main-container { display: flex; flex-direction: column; width: 100%; height: 100%; justify-content: space-between; }
+
+        .header-section {
+            display: flex; flex-direction: column; align-items: center; padding-top: 10vh;
+            width: 100%; height: 50vh; justify-content: center;
+        }
+
+        .device-icon-wrapper {
+            background-color: #fff; padding: 15px; border-radius: 50%; width: 80px; height: 80px;
+            display: flex; align-items: center; justify-content: center; margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .device-icon-wrapper i { font-size: 36px; color: var(--icon-color); transition: color 0.3s; }
+
+        .header-section h1 { font-size: 24px; font-weight: 600; margin: 0 0 5px 0; color: #333; }
+        
+        .battery-status { font-size: 14px; color: var(--status-battery); margin: 0; font-weight: 600; }
+        .battery-status i { margin-right: 5px; }
+
+        .controls-section {
+            display: flex; flex-direction: column; align-items: center; padding: 0 20px 20px 20px;
+            width: 100%; height: 50vh; justify-content: flex-start; margin-top: -20px;
+        }
+
+        .glass-button-container {
+            background: var(--button-bg); border: 1px solid var(--button-border); width: 100%; max-width: 400px;
+            height: 90px; border-radius: 50px; display: flex; justify-content: center; align-items: center;
+            margin-bottom: 20px; position: relative; box-shadow: 0 4px 10px rgba(0,0,0,0.05); overflow: hidden;
+        }
+
+        .glass-button-container::after {
+            content: ''; position: absolute; top: 2px; left: 2px; right: 2px; bottom: 2px;
+            border-radius: 50px; background: linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.2) 100%);
+            z-index: 1; pointer-events: none;
+        }
+
+        .half-btn {
+            flex: 1; height: 100%; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; z-index: 2; transition: background-color 0.2s;
+        }
+        .half-btn:active { background-color: rgba(0,0,0,0.03); }
+        .divider { width: 1px; height: 30px; background-color: #e5e7eb; z-index: 2; }
+        .half-btn i { font-size: 28px; color: var(--icon-color); transition: all 0.2s ease; }
+
+        #connectLayer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; transition: 0.5s;
+        }
+        .connect-btn {
+            background: #fff; color: #333; padding: 16px 32px; border-radius: 50px; border: 1px solid #e5e7eb;
+            font-size: 18px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.1); cursor: pointer;
+        }
+
+        #logContainer {
+            position: fixed; bottom: -300px; left: 0; width: 100%; height: 300px;
+            background: rgba(0, 0, 0, 0.9); color: #10b981; font-family: monospace; font-size: 11px;
+            padding: 20px; overflow-y: auto; transition: 0.3s; z-index: 1000;
+        }
+        #logContainer.visible { bottom: 0; }
+        .log-toggle {
+            position: fixed; bottom: 20px; right: 20px; width: 30px; height: 30px; background: rgba(0, 0, 0, 0.05);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #777; font-size: 12px; z-index: 1001; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="connectLayer">
+        <div class="header-section" style="padding-top: 0; height: auto; margin-bottom: 30px;">
+            <h1 style="color: #333;">Room Switcher</h1>
+            <p style="color: #666; margin-top: 8px;">최초 로컬 연결이 필요합니다.</p>
+        </div>
+        <button class="connect-btn" onclick="connectBluetooth()">기기 연결하기</button>
+    </div>
+
+    <div class="main-container">
+        <div class="header-section">
+            <div class="device-icon-wrapper">
+                <i class="fa-solid fa-toggle-on" id="mainIcon"></i>
+            </div>
+            <h1>안방</h1>
+            <p class="battery-status" id="batteryText"><i class="fa-solid fa-battery-empty"></i> 배터리 정보 읽는 중...</p>
+        </div>
+        <div class="controls-section">
+            <div class="glass-button-container">
+                <!-- 달 버튼: 끄기 (OFF) -->
+                <div class="half-btn" onclick="sendPower(false)" id="btnOffZone">
+                    <i class="fa-solid fa-moon"></i>
+                </div>
+                <div class="divider"></div>
+                <!-- 해 버튼: 켜기 (ON) -->
+                <div class="half-btn" onclick="sendPower(true)" id="btnOnZone">
+                    <i class="fa-solid fa-sun"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="log-toggle" onclick="document.getElementById('logContainer').classList.toggle('visible')">
+        <i class="fa-solid fa-terminal"></i>
+    </div>
+    <div id="logContainer">시스템 초기화 완료...<br></div>
+
+    <script>
+        // 제어 채널
+        const SERVICE_UUID = 0x150b; 
+        const CMD_CHAR_UUID = 0x15ba; 
+        
+        // 상태/배터리 채널
+        const STATE_SERVICE_UUID = 0x150c; 
+        const STATE_CHAR_UUID = 0x25ca; 
+
+        // 00은 ON, 01은 OFF 명령어
+        const COMMAND_ON = new Uint8Array([0x00]); 
+        const COMMAND_OFF = new Uint8Array([0x01]);
+
+        let cmdChar = null;
+        let bleDevice = null;
+        let batteryInterval = null;
+
+        function log(msg) {
+            const box = document.getElementById('logContainer');
+            box.innerHTML += `> ${msg}<br>`;
+            box.scrollTop = box.scrollHeight;
+            console.log(msg);
+        }
+
+        async function connectBluetooth() {
+            try {
+                log('기기 스캔 시작...');
+                bleDevice = await navigator.bluetooth.requestDevice({
+                    // 배터리 서비스 접근 권한 추가
+                    filters: [{ services: [SERVICE_UUID] }],
+                    optionalServices: [STATE_SERVICE_UUID] 
+                });
+
+                log(`연결 중: ${bleDevice.name}`);
+                document.getElementById('connectLayer').style.opacity = '0';
+                setTimeout(() => document.getElementById('connectLayer').style.display = 'none', 500);
+
+                await doConnect(bleDevice);
+                
+                bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+            } catch (err) {
+                log(`오류: ${err}`);
+                alert('연결에 실패했습니다. 주변에 기기가 있는지 확인하세요.');
+            }
+        }
+
+        async function doConnect(device) {
+            try {
+                log('블루투스 서버 연결 시도 중...');
+                const server = await device.gatt.connect();
+                
+                // 1. 제어 채널 연결
+                const cmdService = await server.getPrimaryService(SERVICE_UUID);
+                cmdChar = await cmdService.getCharacteristic(CMD_CHAR_UUID);
+                log('제어 채널(15BA) 연결 완료.');
+                document.getElementById('mainIcon').style.color = '#10b981'; // 연결 시 아이콘 초록색
+
+                // 2. 배터리 채널 연결 및 파싱
+                try {
+                    const stateService = await server.getPrimaryService(STATE_SERVICE_UUID);
+                    const stateChar = await stateService.getCharacteristic(STATE_CHAR_UUID);
+                    log('상태 채널(25CA) 연결 완료. 배터리 확인 시도...');
+                    
+                    // 배터리 값 즉시 1회 읽기
+                    readBattery(stateChar);
+                    
+                    // 1분(60000ms)마다 배터리 업데이트 (자동 갱신)
+                    if(batteryInterval) clearInterval(batteryInterval);
+                    batteryInterval = setInterval(() => readBattery(stateChar), 60000);
+                    
+                } catch (b_err) {
+                    log('배터리 채널 연결 실패: ' + b_err);
+                    document.getElementById('batteryText').innerHTML = '<i class="fa-solid fa-battery-half"></i> 배터리 정보 없음';
+                }
+
+            } catch (err) {
+                log(`연결 실패, 재시도합니다...: ${err}`);
+                setTimeout(() => doConnect(device), 2000);
+            }
+        }
+
+        async function readBattery(stateChar) {
+            try {
+                const value = await stateChar.readValue(); 
+                
+                // 12번째(인덱스 11) 값이 배터리 잔량이라고 가정
+                if (value.byteLength >= 12) {
+                    const batteryLevel = value.getUint8(11); // 16진수를 10진수 퍼센트로 변환
+                    log(`배터리 읽기 성공: ${batteryLevel}%`);
+                    updateBatteryUI(batteryLevel);
+                } else {
+                    log('배터리 데이터 길이가 너무 짧습니다.');
+                }
+            } catch (error) {
+                log('배터리 읽기 오류: ' + error);
+            }
+        }
+
+        function updateBatteryUI(level) {
+            const batteryEl = document.getElementById('batteryText');
+            let icon = '';
+            
+            if (level >= 80) icon = '<i class="fa-solid fa-battery-full" style="color: #10b981;"></i>';
+            else if (level >= 50) icon = '<i class="fa-solid fa-battery-half" style="color: #3b82f6;"></i>';
+            else if (level >= 20) icon = '<i class="fa-solid fa-battery-quarter" style="color: #f59e0b;"></i>';
+            else icon = '<i class="fa-solid fa-battery-empty" style="color: #ef4444;"></i>';
+
+            batteryEl.innerHTML = `${icon} 배터리: ${level}%`;
+        }
+
+        async function onDisconnected() {
+            log("❌ 연결 끊김 - 재연결 중...");
+            cmdChar = null;
+            document.getElementById('mainIcon').style.color = 'var(--icon-color)';
+            if(batteryInterval) clearInterval(batteryInterval);
+            await doConnect(bleDevice); 
+        }
+
+        async function sendPower(isOn) {
+            if (!cmdChar) {
+                alert("기기와 연결되어 있지 않습니다.");
+                return;
+            }
+
+            try {
+                const cmd = isOn ? COMMAND_ON : COMMAND_OFF;
+                await cmdChar.writeValue(cmd);
+                log(`명령 전송: ${isOn ? 'ON (0x00)' : 'OFF (0x01)'}`);
+
+                // 버튼 아이콘 색상 비주얼 효과
+                document.getElementById('btnOnZone').querySelector('i').style.color = isOn ? '#10b981' : 'var(--icon-color)';
+                document.getElementById('btnOffZone').querySelector('i').style.color = !isOn ? '#10b981' : 'var(--icon-color)';
+
+                if ('vibrate' in navigator) navigator.vibrate(50);
+                
+            } catch (err) {
+                log(`전송 실패: ${err}`);
+            }
+        }
+    </script>
+</body>
+</html>
